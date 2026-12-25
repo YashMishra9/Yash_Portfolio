@@ -29,7 +29,7 @@ $("#place").textContent = P.location;
 $("#edition").textContent = "Portfolio — " + P.year;
 $("#role").textContent = P.role;
 $("h1").ariaLabel = P.name;
-$("h1").innerHTML = [...P.name.toUpperCase()]
+$("h1").innerHTML = [...$("h1").textContent.toUpperCase()]
   .map((l, i) => `<span style="--d:${i * 0.06}s"><b>${l}</b></span>`)
   .join("");
 
@@ -42,69 +42,83 @@ function section(title, content = "") {
   return a;
 }
 const paragraphs = (list) => list.map((v) => "<p>" + v + "</p>").join("");
+const slug = name => name.toLowerCase().replaceAll(" ", "-");
+const link = (label, url) => url ? `<a href="${url}" target="_blank" rel="noopener">${label}</a>` : "";
 function work() {
-  let a = section("Selected work");
-  P.projects.forEach(([name, subtitle, tools, ...copy], i) =>
-    button(
-      a,
-      "0" + (i + 1) + "　" + name + " ↗<em>" + subtitle + "</em>",
-      () => {
-        let page = section(
-          name,
-          "<small>" +
-            subtitle +
-            "</small>" +
-            paragraphs(copy) +
-            "<h3>Built with</h3>" +
-            paragraphs([tools]),
-        );
-        if (P.repositories[name])
-          page.insertAdjacentHTML(
-            "beforeend",
-            '<a target="_blank" rel="noopener" href="' +
-              P.repositories[name] +
-              '">GitHub ↗</a>',
-          );
-        button(page, "← Work", work);
-      },
-    ),
-  );
+  const page = section("Selected work");
+  P.projects.forEach(([name, summary, metric], i) => {
+    button(page, `<span>0${i+1}　${name}</span><small>${metric}</small><em>${summary}</em>`,
+      () => location.hash = "work/" + slug(name)).className = "project";
+  });
+  page.insertAdjacentHTML("beforeend", "<h3>Also built</h3>" +
+    Object.entries(P.other).map(([name,url]) => link(name,url)).join(""));
 }
-[
-  ["Selected Work", P.year, work],
-  ["Developer", "About Me", () => groups("About", P.about)],
-  ["Expertise", "Skills", () => groups("Expertise", P.expertise)],
-  [
-    "Achievements",
-    "Honours",
-    () =>
-      section(
-        "Achievements",
-        "<ol>" +
-          P.achievements.map((t) => "<li>" + t + "</li>").join("") +
-          "</ol>",
-      ),
-  ],
-  [
-    "Contact",
-    "Get in touch",
-    () =>
-      section(
-        "Contact",
-        Object.entries(P.contact)
-          .map(
-            ([label, url]) =>
-              `<a href="${url}" ${label === "Résumé" ? "download" : 'target="_blank" rel="noopener"'}>${url.startsWith("http") ? label : label === "Résumé" ? "Download résumé" : url.split(":")[1]} ↗</a>`,
-          )
-          .join(""),
-      ),
-  ],
-].forEach(([a, b, f], i) =>
-  button($("nav"), a + "<em>" + b + "</em>", f).style.setProperty(
-    "--d",
-    1 + i * 0.11 + "s",
-  ),
-);
+function project([name, summary, metric, stack, ...copy]) {
+  const page = section(name, `<small>${summary} · ${metric}</small><p class="stack">${stack}</p>` +
+    paragraphs(copy) + link("Live demo ↗", P.demos[name]) + link("GitHub ↗", P.repositories[name]));
+  button(page, "Copy link", async e => {
+    const control = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(location.href);
+      control.textContent = "Link copied";
+    } catch {
+      prompt("Copy this link", location.href);
+    }
+  }).className = "copy";
+  button(page, "← Work", () => location.hash = "work");
+}
+function record() {
+  section("The record so far", `
+    <div class="figures">
+      <div>978<span>CodeChef rank</span></div>
+      <div>1,200+<span>Problems solved</span></div>
+      <div>9.55<span>SGPA, semester 1</span></div>
+    </div>
+    ${P.achievements.map(([claim, note, metric, profiles = []], i) => `
+      <div class="entry" style="--delay:${60*i}ms">
+        <code>0${i+1}</code>
+        <div>${claim}<em>${note}</em>
+          <div class="proof">${profiles.map(label => link(label, P.profiles[label])).join("")}</div>
+        </div>
+        <small>${metric}</small>
+      </div>`).join("")}`).className = "record";
+}
+const panels = [
+  ["work", "Selected Work", P.year, work],
+  ["record", "The Record", "Achievements", record],
+  ["about", "Developer", "About Me", () => groups("About", P.about)],
+  ["expertise", "Expertise", "Skills", () => groups("Expertise", P.expertise)],
+  ["contact", "Contact", "Get in touch", () => section("Contact",
+    Object.entries(P.contact).map(([label,url]) => label === "Résumé"
+      ? `<a download href="${url}">Download résumé</a>`
+      : link(url.startsWith("http") ? label : url.split(":")[1], url)).join(""))],
+];
+panels.forEach(([route, label, caption], i) => {
+  button($("nav"), label + "<em>" + caption + "</em>", () => location.hash = route)
+    .style.setProperty("--d", i * 0.06 + "s");
+});
+function route() {
+  const path = location.hash.slice(1);
+  const item = P.projects.find(([name]) => path === "work/" + slug(name));
+  const panel = panels.find(([id]) => id === path);
+  if (!item && !panel) {
+    dialog.close();
+    body.classList.remove("panel-open");
+    return;
+  }
+  resetControls();
+  body.classList.remove("free");
+  body.classList.add("panel-open");
+  hide();
+  if (item) project(item);
+  else panel[3]();
+  $("#close").focus({ preventScroll: true });
+}
+addEventListener("hashchange", route);
+function closePanel() {
+  history.pushState(null, "", location.href.split("#")[0]);
+  route();
+}
 function groups(name, data) {
   section(
     name,
@@ -113,11 +127,13 @@ function groups(name, data) {
       .join(""),
   );
 }
-$("#close").onclick = () => dialog.close();
+$("#close").onclick = closePanel;
+dialog.oncancel = e => { e.preventDefault(); closePanel(); };
 dialog.onclick = (e) => {
-  if (e.clientX < dialog.getBoundingClientRect().left) dialog.close();
+  if (e.target === dialog && e.clientX < dialog.getBoundingClientRect().left) closePanel();
 };
 function hide() {
+  document.querySelectorAll("[aria-expanded]").forEach(b => b.setAttribute("aria-expanded", "false"));
   document.querySelectorAll("menu").forEach((m) => (m.hidden = true));
 }
 document.addEventListener("click", (e) => {
@@ -134,7 +150,23 @@ for (let [key, label, choices] of [
     let open = menu.hidden;
     hide();
     menu.hidden = !open;
+    trigger.setAttribute("aria-expanded", String(open));
+    if (open) menu.firstElementChild.focus();
   });
+  trigger.setAttribute("aria-haspopup", "menu");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-controls", key);
+  menu.id = key;
+  menu.setAttribute("role", "menu");
+  menu.setAttribute("aria-label", label);
+  menu.onkeydown = e => {
+    const items = [...menu.children];
+    const i = items.indexOf(e.target);
+    const next = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    items[(next + items.length) % items.length].focus();
+  };
   d.append(menu);
   menu.hidden = true;
   for (let v of choices)
@@ -143,7 +175,7 @@ for (let [key, label, choices] of [
       trigger.lastChild.textContent = v;
       hide();
       trigger.focus();
-    });
+    }).setAttribute("role", "menuitem");
 }
 let ctx,
   channels = [];
@@ -189,24 +221,32 @@ $("#enter").onclick = () => {
   $("#back").focus({ preventScroll: true });
 };
 $("#back").onclick = () => {
+  resetControls();
   body.classList.remove("free");
   $("#enter").focus({ preventScroll: true });
 };
 onkeydown = (e) => {
   if (e.key === "Escape") {
+    $("menu:not([hidden])")?.previousElementSibling.focus();
     hide();
-    body.classList.remove("free");
+    if (body.classList.contains("free")) $("#back").click();
   }
-  if (!dialog.open) state.keys[e.key.toLowerCase()] = true;
+  if (!dialog.open && body.classList.contains("free") && /^(arrow(up|down|left|right)|[wasd])$/i.test(e.key)) {
+    e.preventDefault();
+    state.keys[e.key.toLowerCase()] = true;
+  }
 };
 onkeyup = (e) => delete state.keys[e.key.toLowerCase()];
-onblur = () => {
+function resetControls() {
+  drag = null;
   state.keys = {};
   state.x = state.y = 0;
 };
+onblur = resetControls;
 let drag,
   canvas = $("canvas");
 canvas.onpointerdown = (e) => {
+  if (!body.classList.contains("free") || dialog.open) return;
   canvas.setPointerCapture(e.pointerId);
   drag = e;
 };
@@ -220,8 +260,46 @@ canvas.onlostpointercapture = () => {
   drag = null;
   state.x = state.y = 0;
 };
+let milestones = 0;
+function progress() {
+  $("#loader i").style.width = ++milestones * 100 / 3 + "%";
+}
 function reveal() {
+  clearTimeout(timeout);
   $("#loader").style.opacity = 0;
   body.classList.add("ready");
 }
-setTimeout(reveal, 8500);
+function fallback() {
+  resetControls();
+  body.classList.remove("free");
+  body.classList.add("no-gl");
+  $("#fallback").innerHTML = P.projects.slice(0,3).map(([name]) =>
+    '<a href="#work/' + slug(name) + '">' + name + '</a>').join("") +
+    '<a href="plain/index.html">Plain portfolio</a>';
+  reveal();
+}
+function script(src) {
+  const tag = document.createElement("script");
+  tag.async = false;
+  tag.src = src;
+  const loaded = new Promise((resolve, reject) => {
+    tag.onload = resolve;
+    tag.onerror = reject;
+  });
+  document.head.append(tag);
+  return loaded;
+}
+const timeout = setTimeout(reveal, 2500);
+route();
+if (location.protocol === "file:") script("offline.js").catch(() => {});
+try {
+  if (!canvas.getContext("webgl2", { antialias: true })) fallback();
+  else {
+    document.fonts.ready.then(progress);
+    Promise.all(["three.min.js", "shaders.js", "river.js"].map(script))
+      .then(() => { progress(); build(); })
+      .catch(fallback);
+  }
+} catch {
+  fallback();
+}

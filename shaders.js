@@ -83,6 +83,7 @@ const waterFrag =
   common +
   `
 uniform sampler2D mirror;
+uniform bool stillWater;
 uniform vec2 resolution;
 uniform float turn;
 void main(){
@@ -104,7 +105,7 @@ void main(){
  vec2 uv=gl_FragCoord.xy/resolution;
  uv.x=1.-uv.x;
  uv+=vec2(wave*.016,wave*.082+.01*sin(q.y*9.+t))*min(1.,14./depth);
- vec3 reflection=texture2D(mirror,clamp(uv,.001,.999)).rgb;
+ vec3 reflection=stillWater ? mix(zenith,horizon,.3) : texture2D(mirror,clamp(uv,.001,.999)).rgb;
  float gravel=noise(q*16.+wave);
  vec3 bed=mix(zenith,vec3(.24,.21,.16)*gravel,smoothstep(4.,6.,bank));
  vec3 col=mix(bed,reflection*vec3(.78,.89,.98),.64+.3*exp(-6./depth));

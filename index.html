@@ -3,26 +3,71 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Yash Mishra — Portfolio 2026</title>
+    <title>Yash Mishra, Portfolio 2026</title>
+    <meta name="description" content="IT undergraduate at Army Institute of Technology, Pune. Projects in medical imaging, fraud analytics and mobile apps. Selected work, achievements and contact.">
+    <link rel="canonical" href="https://yashportfolio-blush.vercel.app/">
+    <meta name="theme-color" content="#081529">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Yash Mishra">
+    <meta property="og:title" content="Yash Mishra, Portfolio 2026">
+    <meta property="og:description" content="IT undergraduate at Army Institute of Technology, Pune. Projects in medical imaging, fraud analytics and mobile apps. Selected work, achievements and contact.">
+    <meta property="og:url" content="https://yashportfolio-blush.vercel.app/">
+    <meta property="og:image" content="https://yashportfolio-blush.vercel.app/og.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A canoe on a river at night beneath the name Yash Mishra.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Yash Mishra, Portfolio 2026">
+    <meta name="twitter:description" content="IT undergraduate at Army Institute of Technology, Pune. Projects in medical imaging, fraud analytics and mobile apps. Selected work, achievements and contact.">
+    <meta name="twitter:image" content="https://yashportfolio-blush.vercel.app/og.jpg">
+    <script>
+      // Local files cannot use anonymous CORS preloads in Chromium.
+      if (location.protocol !== "file:") {
+        for (const href of ["title.woff2", "italic.woff2"]) {
+          document.head.append(Object.assign(document.createElement("link"), {
+            href, rel: "preload", as: "font", crossOrigin: "anonymous", fetchPriority: "high"
+          }));
+        }
+      }
+    </script>
     <link rel="stylesheet" href="style.css" />
+    <noscript>
+      <style>
+        #loader, header, footer, canvas { display: none; }
+        body { overflow: auto; }
+        body:not(.ready) main {
+          position: static;
+          padding: 10vh 5%;
+          visibility: visible;
+          opacity: 1;
+          text-align: center;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <canvas aria-label="A lone traveler on a winding river"></canvas>
+    <canvas role="img" aria-label="A lone traveler on a winding river"></canvas>
     <header>
       <b class="mark"></b><span id="edition"></span><span id="place"></span>
+      <div><a download href="Yash_Resume.pdf">Resume</a> <a href="mailto:anyashmishra@gmail.com">Email</a></div>
     </header>
     <main>
-      <h1></h1>
+      <h1>Yash Mishra</h1>
+      <noscript><p>IT undergraduate at Army Institute of Technology, Pune</p>
+        <a href="mailto:anyashmishra@gmail.com">anyashmishra@gmail.com</a> · <a href="Yash_Resume.pdf">Resume</a>
+        <p><a href="https://github.com/YashMishra9">GitHub</a> · <a href="https://linkedin.com/in/yashmishra2005">LinkedIn</a></p><a href="plain/index.html">Plain portfolio</a></noscript>
       <div id="role"></div>
       <nav></nav>
     </main>
     <footer>
+      <div id="fallback"></div>
       <div id="settings"></div>
       <span id="mirror">Portfolio</span
       ><button id="enter">Enter the River <span>⟶</span></button>
     </footer>
     <button id="back">← Portfolio</button>
-    <dialog>
+    <dialog aria-label="Yash Mishra, portfolio">
       <button id="close" aria-label="Close">×</button>
       <article></article>
     </dialog>
@@ -30,11 +75,8 @@
       <b class="mark"></b>
       <div><i></i></div>
     </div>
-    <script src="profile.js"></script>
-    <script src="ui.js"></script>
-    <script src="three.min.js"></script>
-    <script src="shaders.js"></script>
-    <script src="river.js"></script>
-    <script src="offline.js"></script></body>
+    <script defer src="profile.js"></script>
+    <script defer src="ui.js"></script>
+  </body>
 </html>
 

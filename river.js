@@ -1,8 +1,3 @@
-if (!canvas.getContext("webgl2")) {
-  canvas.hidden = true;
-  document.querySelector("#settings").style.visibility = "hidden";
-  reveal();
-} else build();
 function build() {
   const T = THREE,
     R = new T.WebGLRenderer({ canvas, antialias: true, alpha: false }),
@@ -13,6 +8,7 @@ function build() {
   R.toneMapping = T.ACESFilmicToneMapping;
   R.toneMappingExposure = 1.2;
   R.shadowMap.enabled = true;
+  R.shadowMap.autoUpdate = false;
   R.shadowMap.type = T.PCFSoftShadowMap;
   target.texture.colorSpace = T.SRGBColorSpace;
   const { sin, cos, PI, random } = Math,
@@ -33,6 +29,7 @@ function build() {
     boatPos: new T.Vector2(),
     paddlePos: new T.Vector2(),
     mirror: target.texture,
+    stillWater: reduced,
     resolution: new T.Vector2(),
     horizon: rgb(0x7195b1),
     zenith: rgb(0x040f24),
@@ -452,7 +449,10 @@ function build() {
     last = 0,
     frames = 0,
     since = 0,
-    start = 0,
+    elapsed = 0,
+    rendered = 0,
+    lighting,
+    dirty = true,
     t = 0,
     travel = 0,
     offset = -0.74,
@@ -461,14 +461,15 @@ function build() {
     follow = 0,
     turn = 0;
   function resize() {
+    dirty = true;
     let w = innerWidth,
       h = innerHeight,
       d = Math.min(devicePixelRatio, 1.5, 1950 / w) * quality;
     R.setSize(Math.round(w * d), Math.round(h * d), false);
     U.resolution.value.set(canvas.width, canvas.height);
     target.setSize(
-      Math.round(canvas.width * 0.54),
-      Math.round(canvas.height * 0.54),
+      Math.round(canvas.width * 0.42),
+      Math.round(canvas.height * 0.42),
     );
     camera.aspect = w / h;
     camera.fov = w < h ? 55 : 45;
@@ -479,12 +480,16 @@ function build() {
   addEventListener("resize", resize);
   function frame(ms) {
     requestAnimationFrame(frame);
-    if (!start) {
-      start = last = since = ms;
-      $("#loader").style.opacity = 0;
+    const free = body.classList.contains("free");
+    const changed = lighting !== state.time + state.weather;
+    if (rendered && (dialog.open || (reduced && !free && !changed && !dirty))) {
+      last = since = ms;
+      frames = 0;
+      return;
     }
+    if (!rendered) last = since = ms;
     let dt = Math.min(0.065, (ms - last) * 0.001),
-      ease = 1 - Math.exp(-dt * 1.7);
+      ease = reduced ? 1 : 1 - Math.exp(-dt * 1.7);
     last = ms;
     if (++frames >= 32) {
       let fps = (frames * 1000) / (ms - since);
@@ -499,13 +504,13 @@ function build() {
         resize();
       }
     }
-    let f = reduced ? 1 : Math.min(1, (ms - start) / 4000),
+    let f = reduced ? 1 : Math.min(1, (elapsed += dt) / 4),
       flight = 1 - f * f * (3 - 2 * f);
-    if (f === 1 && !body.classList.contains("ready")) reveal();
     let key = (a, b) => Number(!!(state.keys[a] || state.keys[b]));
     let x = clamp(key("d", "arrowright") - key("a", "arrowleft") + state.x),
       y = clamp(key("w", "arrowup") - key("s", "arrowdown") + state.y);
-    let active = !reduced || body.classList.contains("free") || x || y;
+    let active = !reduced || free;
+    if (!free) { speed = 0.28; velocity = 0; }
     t += active ? dt : 0;
     U.t.value = t;
     speed += (0.28 + (y > 0 ? 3.8 : 1.7) * y - speed) * ease;
@@ -555,19 +560,26 @@ function build() {
     camera.lookAt(follow + 0.76 * side, 1.94 + flight * 1.3, 0);
     sky.position.copy(camera.position);
     weather.position.set(follow, 0, flight * 9);
-    ref.copy(camera);
-    ref.position.y *= -1;
-    ref.up.set(0, -1, 0);
-    ref.lookAt(follow + 0.76 * side, -1.94 - flight * 1.3, 0);
-    water.visible = weather.visible = false;
-    R.shadowMap.autoUpdate = false;
-    R.shadowMap.needsUpdate = true;
-    R.setRenderTarget(target);
-    R.render(scene, ref);
-    R.setRenderTarget(null);
-    water.visible = true;
-    weather.visible = snow + rain > 0.005;
+    R.shadowMap.needsUpdate = rendered < 30 || changed;
+    lighting = state.time + state.weather;
+    if (!reduced && !dialog.open && (dirty || rendered % 2 === 0)) {
+      ref.copy(camera);
+      ref.position.y *= -1;
+      ref.up.set(0, -1, 0);
+      ref.lookAt(follow + 0.76 * side, -1.94 - flight * 1.3, 0);
+      water.visible = weather.visible = false;
+      R.setRenderTarget(target);
+      R.render(scene, ref);
+      R.setRenderTarget(null);
+      water.visible = true;
+      weather.visible = snow + rain > 0.005;
+    }
+    dirty = dialog.open;
     R.render(scene, camera);
+    if (++rendered === 1) {
+      progress();
+      reveal();
+    }
   }
   requestAnimationFrame(frame);
 }
